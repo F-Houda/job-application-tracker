@@ -17,6 +17,19 @@ jobs:
           java-version: 21
           cache: maven
 
+      # Testcontainers pulls postgres:16-alpine from Docker Hub, which rate-limits shared runner IPs.
+      # Pull it up front with retries and fall back to the AWS public mirror, so the tests find it locally.
+      - name: Pre-pull Postgres image
+        run: |
+          for attempt in 1 2 3; do
+            docker pull postgres:16-alpine && exit 0
+            echo "Docker Hub pull failed (attempt $attempt), retrying..."
+            sleep $((attempt * 10))
+          done
+          echo "Falling back to the AWS public mirror"
+          docker pull public.ecr.aws/docker/library/postgres:16-alpine
+          docker tag public.ecr.aws/docker/library/postgres:16-alpine postgres:16-alpine
+
       # Unit tests + Testcontainers integration tests (Docker is available on the runner)
       - name: Build and verify
         run: mvn -B verify
