@@ -124,4 +124,22 @@ class JobApplicationApiTest {
         mvc.perform(delete("/api/applications/{id}", id)).andExpect(status().isNoContent());
         mvc.perform(get("/api/applications/{id}", id)).andExpect(status().isNotFound());
     }
+
+    @Test
+    void unknownStatusFilterReturns400() throws Exception {
+        mvc.perform(get("/api/applications").param("status", "FOO"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Invalid value for parameter 'status'"));
+    }
+
+    @Test
+    void unknownStatusInBodyReturns400() throws Exception {
+        long id = createApplication("Typo Ltd");
+
+        mvc.perform(patch("/api/applications/{id}/status", id)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":\"FOO\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Malformed request body"));
+    }
 }
